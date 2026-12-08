@@ -24,28 +24,24 @@ assert(existsSync(htmlPath), 'dist/index.html was not built');
 const html = existsSync(htmlPath) ? readFileSync(htmlPath, 'utf8') : '';
 const collapsed = html.replace(/\s+/g, ' ');
 
-for (const id of ['main', 'work', 'about', 'projects', 'contact']) {
+for (const id of ['main', 'work', 'about', 'projects', 'certifications', 'contact']) {
   assert(html.includes(`id="${id}"`), `missing #${id}`);
 }
 
 const mainHtml = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
-const sectionOrder = ['projects', 'work', 'about', 'contact'].map((id) => mainHtml.indexOf(`id="${id}"`));
+const sectionOrder = ['projects', 'work', 'about', 'certifications', 'contact'].map((id) => mainHtml.indexOf(`id="${id}"`));
 assert(
   sectionOrder.every((index) => index !== -1)
-    && sectionOrder[0] < sectionOrder[1]
-    && sectionOrder[1] < sectionOrder[2]
-    && sectionOrder[2] < sectionOrder[3],
-  'sections should run projects, skills, about, then contact',
+    && sectionOrder.every((index, i) => i === 0 || sectionOrder[i - 1] < index),
+  'sections should run projects, skills, about, certifications, then contact',
 );
 
 const navHtml = html.slice(html.indexOf('<nav'), html.indexOf('</nav>'));
-const navOrder = ['#projects', '#work', '#about', '#contact'].map((href) => navHtml.indexOf(`href="${href}"`));
+const navOrder = ['#projects', '#work', '#about', '#certifications', '#contact'].map((href) => navHtml.indexOf(`href="${href}"`));
 assert(
   navOrder.every((index) => index !== -1)
-    && navOrder[0] < navOrder[1]
-    && navOrder[1] < navOrder[2]
-    && navOrder[2] < navOrder[3],
-  'nav should run Projects, Skills, About, then Contact',
+    && navOrder.every((index, i) => i === 0 || navOrder[i - 1] < index),
+  'nav should run Projects, Skills, About, Certifications, then Contact',
 );
 
 const skillSection = html.slice(html.indexOf('id="work"'), html.indexOf('id="about"'));
@@ -257,6 +253,33 @@ for (const path of existsSync(dist) ? walk(dist) : []) {
 }
 
 assert(html.includes('href="/assets/') || html.includes("href='/assets/"), "built assets should be served from '/'");
+
+const certSection = html.slice(html.indexOf('id="certifications"'), html.indexOf('id="contact"'));
+assert(certSection.includes('Certificate of Participation'), 'missing the Dev3pack certificate title');
+assert(certSection.includes('Dev3pack Global Hackathon'), 'missing the Dev3pack hackathon name');
+assert(certSection.includes('November 2026'), 'missing the Dev3pack date');
+assert(certSection.includes('Built DemandOS'), 'missing the Dev3pack project line');
+assert(certSection.includes('https://app.dev3pack.xyz/hackathon/cert/ecpdanov893z'), 'missing the Dev3pack credential link');
+assert(certSection.includes('View credential'), 'the Dev3pack credential link should read View credential');
+assert(certSection.includes('Certificate of Recognition'), 'missing the NIPA certificate title');
+assert(certSection.includes('National Institute of Public Administration (NIPA)'), 'missing the NIPA issuer');
+assert(certSection.includes('academic year 2025-2026'), 'missing the NIPA academic year');
+assert(
+  certSection.includes('outstanding leadership, dedication and service as President of the NIPA ICTAZ Student Chapter'),
+  'missing the NIPA recognition line',
+);
+assert(!/Dean of Students|Registrar/i.test(certSection), 'signatory roles should not be written on the page');
+assert((certSection.match(/View the full certificate/g) || []).length === 2, 'each certificate thumbnail should open the full image');
+for (const name of ['dev3pack-certificate.webp', 'ictaz-nipa-recognition.webp']) {
+  const certPath = join(root, 'dist', 'assets', 'certificates', name);
+  assert(existsSync(certPath), `missing certificate image ${name}`);
+  assert(statSync(certPath).size < 250 * 1024, `${name} should be under 250 KB`);
+  assert(certSection.includes(`/assets/certificates/${name}`), `page is missing ${name}`);
+  const thumb = certSection.match(new RegExp(`<img\\b[^>]*src="/assets/certificates/${name}"[^>]*>`));
+  assert(thumb, `missing thumbnail for ${name}`);
+  assert(/\bwidth="\d+"/.test(thumb[0]) && /\bheight="\d+"/.test(thumb[0]), `${name} thumbnail needs dimensions`);
+  assert(/loading="lazy"/.test(thumb[0]), `${name} thumbnail should load lazy`);
+}
 
 const notFoundPath = join(dist, '404.html');
 assert(existsSync(notFoundPath), 'dist/404.html is missing');
