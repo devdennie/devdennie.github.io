@@ -120,21 +120,21 @@ assert(
     || /<svg\b[^>]*\baria-hidden="true"[^>]*class="hero-burst"/.test(html),
   'burst svg should be aria-hidden',
 );
-assert(!/D3VCorp|founder|\bCEO\b/i.test(collapsed), 'founder, CEO, and D3VCorp wording are not allowed');
+assert(!/D3VCorp|founder|\bCEO\b|Zamtel|Game Day|Chilenje/i.test(collapsed), 'founder, CEO, D3VCorp, Zamtel, Game Day, and Chilenje wording are not allowed');
 assert(collapsed.includes('Skip to content'), 'missing the skip link');
-assert((html.match(/badge-demo/g) || []).length === 2, 'the two sites should be labelled Demo');
+assert((html.match(/badge-demo/g) || []).length === 3, 'the three sites should be labelled Demo');
 
 const cards = [...html.matchAll(/<article class="project-card">([\s\S]*?)<\/article>/g)].map((match) => match[1]);
-assert(cards.length === 6, `expected 6 project cards, found ${cards.length}`);
+assert(cards.length === 7, `expected 7 project cards, found ${cards.length}`);
 
 const shots = [...html.matchAll(/<img\b[^>]*class="project-shot"[^>]*>/g)].map((match) => match[0]);
-assert(shots.length === 3, `expected 3 project screenshots, found ${shots.length}`);
+assert(shots.length === 4, `expected 4 project screenshots, found ${shots.length}`);
 for (const shot of shots) {
   assert(/\bwidth="\d+"/.test(shot), `project screenshot is missing width: ${shot}`);
   assert(/\bheight="\d+"/.test(shot), `project screenshot is missing height: ${shot}`);
   assert(/loading="lazy"/.test(shot), `project screenshot should load lazy: ${shot}`);
 }
-for (const name of ['bookit-lusaka.webp', 'zeddrive.webp', 'lusaka-food-prices.webp']) {
+for (const name of ['demandos.webp', 'bookit-lusaka.webp', 'zeddrive.webp', 'lusaka-food-prices.webp']) {
   const shotPath = join(root, 'dist', 'assets', 'projects', name);
   assert(existsSync(shotPath), `missing project image ${name}`);
   assert(statSync(shotPath).size < 150 * 1024, `${name} should be under 150 KB`);
@@ -170,6 +170,8 @@ const requiredLinks = [
   'https://github.com/devdennie/lusaka-food-prices-analysis',
   'https://github.com/devdennie/simple-chatroom',
   'https://github.com/devdennie/lusaka-air-quality-analysis',
+  'https://github.com/devdennie/demandos',
+  'https://devdennie.github.io/demandos/',
   'https://github.com/devdennie',
 ];
 for (const link of requiredLinks) {
