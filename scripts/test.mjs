@@ -269,8 +269,20 @@ assert(
   'missing the NIPA recognition line',
 );
 assert(!/Dean of Students|Registrar/i.test(certSection), 'signatory roles should not be written on the page');
-assert((certSection.match(/View the full certificate/g) || []).length === 2, 'each certificate thumbnail should open the full image');
-for (const name of ['dev3pack-certificate.webp', 'ictaz-nipa-recognition.webp']) {
+assert(certSection.includes('Lusaka Grok Bot Hackathon'), 'missing the Lusaka Grok Bot Hackathon name');
+assert(certSection.includes('20 November 2026'), 'missing the Lusaka Grok Bot Hackathon date');
+assert(certSection.includes('AfricaWorks Lusaka, Agora Village'), 'missing the Lusaka Grok Bot Hackathon venue');
+assert(certSection.includes('Personal record of participation'), 'missing the personal participation line');
+assert(!/issued by/i.test(certSection), 'the page should not describe a certificate as issued by an organiser');
+assert(
+  certSection.indexOf('Lusaka Grok Bot Hackathon') < certSection.indexOf('Dev3pack Global Hackathon')
+    && certSection.indexOf('Dev3pack Global Hackathon') < certSection.indexOf('National Institute of Public Administration'),
+  'certificates should run newest date first',
+);
+const grokCard = certSection.slice(certSection.indexOf('lusaka-grok-bot-hackathon.webp'), certSection.indexOf('dev3pack-certificate.webp'));
+assert(!/View credential|https:\/\/app\./.test(grokCard), 'the Lusaka Grok Bot Hackathon card should not link a credential');
+assert((certSection.match(/View the full certificate/g) || []).length === 3, 'each certificate thumbnail should open the full image');
+for (const name of ['lusaka-grok-bot-hackathon.webp', 'dev3pack-certificate.webp', 'ictaz-nipa-recognition.webp']) {
   const certPath = join(root, 'dist', 'assets', 'certificates', name);
   assert(existsSync(certPath), `missing certificate image ${name}`);
   assert(statSync(certPath).size < 250 * 1024, `${name} should be under 250 KB`);
